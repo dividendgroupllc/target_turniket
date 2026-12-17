@@ -22,6 +22,9 @@ _REPLACE = [
 	("'", ""), ("ʻ", ""), ("`", ""), ("ʼ", ""),
 	("kh", "h"), ("ye", "e"),
 ]
+# Xodim ID seriyalari (qolgani o'quvchi deb qaraladi)
+XODIM_SERIYALARI = ("30", "000005", "70")
+
 # Olib tashlanadigan qo'shimcha tokenlar (otalik belgilari)
 _DROP_TOKENS = {"qizi", "qizı", "ogli", "ugli", "o'g'li", "qz", "aka", "xxx"}
 
@@ -80,14 +83,21 @@ def _pool(doctype):
 	return out
 
 
-def _best(term_tokens, pool):
-	"""Pooldan eng mos nomzod(lar). Qaytaradi: (eng_yaxshi, ball, teng_balllar_soni)."""
+def _best(term_tokens, pool, strict=False):
+	"""Pooldan eng mos nomzod(lar). Qaytaradi: (eng_yaxshi, ball, teng_balllar_soni).
+
+	strict=True — ID seriyasiga MOS KELMAYDIGAN toifada qidirilganda ishlatiladi:
+	qisqaroq ismning HAMMA tokeni mos kelishi shart. Aks holda «familiya +
+	otasining ismi» ham 2 token deb sanalib, ota farzandiga (yoki butunlay
+	boshqa odamga) bog'lanib ketadi.
+	"""
 	scored = []
 	for docname, disp, toks, active in pool:
 		if not toks:
 			continue
 		n = token_match_count(term_tokens, toks)
-		if n >= 2:  # kamida familiya + ism mos
+		kerak = max(2, min(len(term_tokens), len(toks))) if strict else 2
+		if n >= kerak:  # kamida familiya + ism mos
 			# teng ballda faol yutadi, keyin ko'proq token
 			scored.append((n, active, docname, disp))
 	if not scored:
@@ -113,17 +123,20 @@ def moslash(dry_run=1):
 		tt = tokens(y.terminal_name)
 		fpid = str(y.fpid)
 
-		# FPID prefiksi bo'yicha yo'naltirish (30xxx/000005=xodim, 1xxxx=o'quvchi)
-		if fpid.startswith("30") or fpid.startswith("000005"):
+		# FPID seriyasi bo'yicha yo'naltirish (amalda tasdiqlangan):
+		#   30xxx, 00000xxx, 70xxx — xodim seriyalari
+		#   1xxxx                  — o'quvchi seriyasi
+		# 70xxx aynan xodim: 70024/70052 = «Asoschi», 70005 = kadr direktor
+		# o'rinbosari, 70014/70050 = HR xodimlari.
+		if fpid.startswith(XODIM_SERIYALARI):
 			order = [("Employee", employees), ("Student", students)]
-		elif fpid.startswith("1"):
-			order = [("Student", students), ("Employee", employees)]
 		else:
 			order = [("Student", students), ("Employee", employees)]
 
 		chosen = None
-		for dt, pool in order:
-			top, _score, ties = _best(tt, pool)
+		for nav, (dt, pool) in enumerate(order):
+			# ikkinchi urinish — seriyaga mos kelmaydigan toifa: qattiq moslik
+			top, _score, ties = _best(tt, pool, strict=bool(nav))
 			if top:
 				chosen = (dt, top, ties)
 				break
@@ -148,14 +161,31 @@ def moslash(dry_run=1):
 			doc = frappe.get_doc("Turniket Yuz", y.name)
 			# faqat aniq moslikda link yoziladi; dublikatda belgi qo'yiladi, link yo'q
 			if status == "Bog'landi":
+				# Turini ham topilgan toifaga moslaymiz: aks holda kontroller
+				# (`_turini_aniqla`) «noto'g'ri» toifadagi linkni o'chirib yuboradi
+				doc.person_type = "O'quvchi" if dt == "Student" else "Xodim"
 				doc.student = docname if dt == "Student" else None
 				doc.employee = docname if dt == "Employee" else None
 				doc.matched_name = disp
 			else:
 				doc.matched_name = f"{ties} ta nomzod — qo'lda tanlang"
 			doc.match_status = status
+			# Moslash — bazadagi bog'lanish; terminalga push BU YERDA bo'lmasin
+			doc.flags.turniket_push_ichida = True
 			doc.flags.ignore_permissions = True
-			doc.save()
+			try:
+				doc.save()
+			except frappe.ValidationError as e:
+				# Masalan: shu o'quvchi boshqa FPID ga allaqachon bog'langan.
+				# Validatsiya yozishdan OLDIN ishlaydi — bazaga hech narsa tushmagan,
+				# shuning uchun rollback kerak emas (oldingi muvaffaqiyatli
+				# saqlashlarni bekor qilib yubormaslik uchun ham).
+				if status == "Bog'landi":
+					stat["boglandi"] -= 1
+					stat["student" if dt == "Student" else "employee"] -= 1
+				stat["band"] = stat.get("band", 0) + 1
+				if len(namunalar.setdefault("band", [])) < 15:
+					namunalar["band"].append(f"{fpid} '{y.terminal_name}' -> {str(e)[:120]}")
 
 	if not dry_run:
 		frappe.db.commit()

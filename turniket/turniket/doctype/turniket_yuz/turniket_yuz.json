@@ -6,35 +6,127 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "fpid",
+  "section_shaxs",
+  "person_type",
   "terminal_name",
-  "has_face",
-  "column_break_1",
-  "source_terminal",
-  "match_status",
-  "section_photo",
-  "photo",
-  "section_link",
+  "column_break_shaxs",
   "student",
   "employee",
-  "column_break_link",
+  "section_photo",
+  "photo",
+  "section_push",
+  "push_status",
+  "fpid",
+  "column_break_push",
+  "last_push",
+  "push_natija",
+  "section_meta",
+  "has_face",
+  "match_status",
+  "column_break_meta",
+  "source_terminal",
   "matched_name",
   "turniket_id"
  ],
  "fields": [
   {
-   "fieldname": "fpid",
-   "fieldtype": "Data",
-   "in_list_view": 1,
-   "label": "FPID (terminal ID)",
+   "fieldname": "section_shaxs",
+   "fieldtype": "Section Break",
+   "label": "Shaxs"
+  },
+  {
+   "fieldname": "person_type",
+   "fieldtype": "Select",
+   "label": "Turi",
+   "options": "\nO'quvchi\nXodim",
    "reqd": 1,
-   "unique": 1
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "terminal_name",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Terminaldagi ism"
+   "label": "To'liq ism",
+   "description": "Terminal ekranida shu ism ko'rinadi (32 belgigacha)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_shaxs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "student",
+   "fieldtype": "Link",
+   "label": "O'quvchi",
+   "options": "Student",
+   "depends_on": "eval:doc.person_type=='O\\'quvchi'"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Xodim",
+   "options": "Employee",
+   "depends_on": "eval:doc.person_type=='Xodim'"
+  },
+  {
+   "fieldname": "section_photo",
+   "fieldtype": "Section Break",
+   "label": "Etalon yuz"
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "Rasm",
+   "description": "Aniq, old tomondan olingan surat. JPEG/PNG — avtomatik moslashtiriladi."
+  },
+  {
+   "fieldname": "section_push",
+   "fieldtype": "Section Break",
+   "label": "Terminallar"
+  },
+  {
+   "fieldname": "push_status",
+   "fieldtype": "Select",
+   "label": "Yuborish holati",
+   "options": "Yuborilmagan\nNavbatda\nYuborildi\nQisman\nXato\nO'chirilgan",
+   "default": "Yuborilmagan",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "fpid",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "Turniket ID (FPID)",
+   "reqd": 0,
+   "unique": 1,
+   "read_only": 1,
+   "description": "Saqlaganda avtomatik beriladi"
+  },
+  {
+   "fieldname": "column_break_push",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_push",
+   "fieldtype": "Datetime",
+   "label": "Oxirgi yuborish",
+   "read_only": 1
+  },
+  {
+   "fieldname": "push_natija",
+   "fieldtype": "Table",
+   "label": "Terminal holati",
+   "options": "Turniket Push Holati",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_meta",
+   "fieldtype": "Section Break",
+   "label": "Texnik ma'lumot",
+   "collapsible": 1
   },
   {
    "default": "0",
@@ -43,7 +135,15 @@
    "label": "Yuz rasmi bor"
   },
   {
-   "fieldname": "column_break_1",
+   "default": "Bog'lanmagan",
+   "fieldname": "match_status",
+   "fieldtype": "Select",
+   "in_list_view": 0,
+   "label": "Moslik holati",
+   "options": "Bog'lanmagan\nBog'landi\nDublikat\nTopilmadi"
+  },
+  {
+   "fieldname": "column_break_meta",
    "fieldtype": "Column Break"
   },
   {
@@ -51,45 +151,6 @@
    "fieldtype": "Link",
    "label": "Manba terminal",
    "options": "Turniket Terminal"
-  },
-  {
-   "default": "Bog'lanmagan",
-   "fieldname": "match_status",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "label": "Moslik holati",
-   "options": "Bog'lanmagan\nBog'landi\nDublikat\nTopilmadi"
-  },
-  {
-   "fieldname": "section_photo",
-   "fieldtype": "Section Break",
-   "label": "Etalon rasm"
-  },
-  {
-   "fieldname": "photo",
-   "fieldtype": "Attach Image",
-   "label": "Rasm"
-  },
-  {
-   "fieldname": "section_link",
-   "fieldtype": "Section Break",
-   "label": "ERPNext bog'lanishi"
-  },
-  {
-   "fieldname": "student",
-   "fieldtype": "Link",
-   "label": "O'quvchi",
-   "options": "Student"
-  },
-  {
-   "fieldname": "employee",
-   "fieldtype": "Link",
-   "label": "Xodim",
-   "options": "Employee"
-  },
-  {
-   "fieldname": "column_break_link",
-   "fieldtype": "Column Break"
   },
   {
    "fieldname": "matched_name",
@@ -100,14 +161,15 @@
   {
    "fieldname": "turniket_id",
    "fieldtype": "Data",
-   "label": "Yangi turniket ID",
+   "label": "Eski turniket ID",
    "read_only": 1,
-   "description": "Next bergan toza raqamli ID"
+   "description": "Next bergan toza raqamli ID",
+   "hidden": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-24 00:00:00.000000",
+ "modified": "2026-12-17 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Turniket",
  "name": "Turniket Yuz",
@@ -148,5 +210,6 @@
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
- "title_field": "terminal_name"
+ "title_field": "terminal_name",
+ "image_field": "photo"
 }
